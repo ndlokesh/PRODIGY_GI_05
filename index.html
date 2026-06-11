@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherStyle | Real-Time Neural Style Transfer</title>
+    <meta name="description" content="Apply the artistic style of famous paintings to your content images instantly in your browser using TensorFlow.js and Neural Style Transfer.">
+    <link rel="stylesheet" href="index.css">
+    
+    <!-- Load @magenta/image containing TensorFlow.js and Arbitrary Style Transfer Network -->
+    <script src="https://cdn.jsdelivr.net/npm/@magenta/image@0.2.1/dist/magentaimage.min.js"></script>
+</head>
+<body>
+    <!-- Interactive background particle network -->
+    <canvas id="background-particles"></canvas>
+
+    <div class="app-container">
+        <!-- Dashboard Header -->
+        <header>
+            <h1>AETHERSTYLE</h1>
+            <p>Neural Art Synthesis & Real-Time Style Transfer</p>
+            <div id="model-status" class="status-badge loading">
+                <div class="dot"></div>
+                <span class="status-text">Initializing AI Models...</span>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="dashboard-grid">
+            <!-- Left Side: Inputs & Settings -->
+            <div class="inputs-container">
+                <!-- Image Selection Card -->
+                <section class="glass-card">
+                    <h2 class="card-title">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        Input Workspace
+                    </h2>
+                    
+                    <div class="upload-pair-grid">
+                        <!-- Content Image Area -->
+                        <div class="input-block">
+                            <div class="input-label">
+                                Content Image
+                                <button id="webcam-trigger" class="webcam-btn" title="Capture from Webcam">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                    Webcam
+                                </button>
+                            </div>
+                            <div class="dropzone" id="content-dropzone">
+                                <svg class="dropzone-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                                <div class="dropzone-text">Drag & drop or click to upload content</div>
+                                <img id="content-preview" class="dropzone-preview" alt="Content Preview" crossorigin="anonymous">
+                                <div class="dropzone-overlay"><span>Replace Image</span></div>
+                                <input type="file" id="content-input" accept="image/*">
+                            </div>
+                        </div>
+
+                        <!-- Style Image Area -->
+                        <div class="input-block">
+                            <div class="input-label">Style Image</div>
+                            <div class="dropzone" id="style-dropzone">
+                                <svg class="dropzone-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                                <div class="dropzone-text">Drag & drop or click to upload style</div>
+                                <img id="style-preview" class="dropzone-preview" alt="Style Preview" crossorigin="anonymous">
+                                <div class="dropzone-overlay"><span>Replace Image</span></div>
+                                <input type="file" id="style-input" accept="image/*">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Presets Selection Area -->
+                    <div class="presets-container" style="margin-top: 1.5rem;">
+                        <!-- Content Presets -->
+                        <div class="presets-group">
+                            <span class="presets-title">Content Presets</span>
+                            <div class="presets-grid" id="content-presets">
+                                <div class="preset-thumbnail selected" data-type="content" data-path="images/content_city.png">
+                                    <img src="images/content_city.png" alt="Futuristic City">
+                                </div>
+                                <div class="preset-thumbnail" data-type="content" data-path="images/content_forest.png">
+                                    <img src="images/content_forest.png" alt="Serene Forest">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Style Presets -->
+                        <div class="presets-group">
+                            <span class="presets-title">Style Presets</span>
+                            <div class="presets-grid" id="style-presets">
+                                <div class="preset-thumbnail selected" data-type="style" data-path="images/style_starry.png">
+                                    <img src="images/style_starry.png" alt="Starry Night">
+                                </div>
+                                <div class="preset-thumbnail" data-type="style" data-path="images/style_kandinsky.png">
+                                    <img src="images/style_kandinsky.png" alt="Kandinsky Abstract">
+                                </div>
+                                <div class="preset-thumbnail" data-type="style" data-path="images/style_wave.png">
+                                    <img src="images/style_wave.png" alt="Great Wave">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Settings & Control Card -->
+                <section class="glass-card">
+                    <h2 class="card-title">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                        Hyperparameters & Controls
+                    </h2>
+                    
+                    <div class="controls-container">
+                        <!-- Stylization Strength -->
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <span>Style Strength</span>
+                                <span class="value" id="strength-val">100%</span>
+                            </div>
+                            <input type="range" id="strength-slider" min="0" max="100" value="100">
+                        </div>
+
+                        <!-- Style Blending (Dual Style Mode) Toggle -->
+                        <div class="switch-container">
+                            <span class="switch-label">Blend Multiple Styles</span>
+                            <label class="switch">
+                                <input type="checkbox" id="dual-style-toggle">
+                                <span class="slider-switch"></span>
+                            </label>
+                        </div>
+
+                        <!-- Nested Secondary Style Settings -->
+                        <div class="style-blend-settings" id="blend-settings-panel">
+                            <div class="presets-group">
+                                <span class="presets-title">Secondary Style Preset</span>
+                                <div class="presets-grid" id="style-presets-secondary">
+                                    <div class="preset-thumbnail" data-type="style2" data-path="images/style_starry.png">
+                                        <img src="images/style_starry.png" alt="Starry Night">
+                                    </div>
+                                    <div class="preset-thumbnail selected" data-type="style2" data-path="images/style_kandinsky.png">
+                                        <img src="images/style_kandinsky.png" alt="Kandinsky Abstract">
+                                    </div>
+                                    <div class="preset-thumbnail" data-type="style2" data-path="images/style_wave.png">
+                                        <img src="images/style_wave.png" alt="Great Wave">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <span>Style Ratio (Style 1 vs Style 2)</span>
+                                    <span class="value" id="ratio-val">50% / 50%</span>
+                                </div>
+                                <input type="range" id="ratio-slider" min="0" max="100" value="50">
+                            </div>
+                        </div>
+
+                        <!-- AI Model Loading Panel -->
+                        <div class="progress-panel" id="loading-panel">
+                            <div class="progress-header">
+                                <span id="progress-text">Synthesizing pixels...</span>
+                                <span id="progress-pct">0%</span>
+                            </div>
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" id="progress-fill"></div>
+                            </div>
+                        </div>
+
+                        <!-- Action Button -->
+                        <button id="stylize-btn" class="stylize-btn" disabled>
+                            <span>Synthesize Masterpiece</span>
+                            <div class="spinner"></div>
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Side: Outputs & Export -->
+            <div class="output-workspace">
+                <section class="glass-card" style="height: 100%; display: flex; flex-direction: column;">
+                    <h2 class="card-title">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        Artistic Output
+                    </h2>
+
+                    <!-- Canvas Container -->
+                    <div class="canvas-container" id="output-box">
+                        <!-- Before / After split screen wrapper -->
+                        <div class="compare-container" id="compare-view">
+                            <!-- Left: Original Content (Overlay) -->
+                            <div class="compare-img compare-overlay" id="compare-overlay-box">
+                                <canvas id="content-canvas-render"></canvas>
+                            </div>
+                            <!-- Handle Slider Bar -->
+                            <div class="compare-handle" id="compare-handle-bar"></div>
+                        </div>
+
+                        <!-- Back: Render Canvas for Output -->
+                        <canvas id="output-canvas" class="output-canvas"></canvas>
+
+                        <!-- Placeholder View before processing -->
+                        <div class="placeholder-view" id="placeholder-text">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M8.684 10.742L12 8l3.316 2.742m0 2.516L12 16l-3.316-2.742M19 12a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                            <p>Content + Style = Masterpiece<br><span style="font-size: 0.8rem; opacity: 0.6;">Select preset images above or upload your own, then click Synthesize</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="actions-row" style="margin-top: 1.5rem;">
+                        <button id="download-btn" class="download-btn" disabled>
+                            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Download High-Res Art
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Educational Explanation -->
+        <section class="glass-card info-section">
+            <h2 class="card-title">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                How Neural Style Transfer Works
+            </h2>
+            <div class="info-cards-grid">
+                <div class="info-step-card">
+                    <span class="step-num">Layer 1</span>
+                    <h3>Content Representation</h3>
+                    <p>A Deep Convolutional Network (VGG-16/MobileNet) processes the Content Image. Higher layers capture overall layout, spatial structures, and shapes while discarding exact pixel colors.</p>
+                </div>
+                <div class="info-step-card">
+                    <span class="step-num">Layer 2</span>
+                    <h3>Gram Matrix Style</h3>
+                    <p>The Style Image passes through the same network. By computing correlations between feature maps (Gram Matrices) across multiple layers, the model isolates color, textures, and brushstrokes.</p>
+                </div>
+                <div class="info-step-card">
+                    <span class="step-num">Layer 3</span>
+                    <h3>Gradient Optimization</h3>
+                    <p>Instead of training model weights, an Arbitrary Style Transfer Network predicts conditional normalization statistics directly, synthesizing content structure with style textures in a single feed-forward pass.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Webcam Snapshot Modal -->
+        <div class="webcam-modal" id="webcam-modal">
+            <div class="webcam-content">
+                <h3>Capture Content Image</h3>
+                <video id="webcam-stream" class="webcam-stream" autoplay playsinline></video>
+                <div class="webcam-actions">
+                    <button id="webcam-capture" class="capture-btn">Take Photo</button>
+                    <button id="webcam-close" class="close-webcam-btn">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- App Footer -->
+        <footer>
+            <p>Created by Antigravity AI Code Assistant using <strong>TensorFlow.js</strong> & <strong>Magenta.js</strong></p>
+            <p>Your privacy is guaranteed. All images are processed locally on your GPU — no data is sent to external servers.</p>
+        </footer>
+    </div>
+
+    <!-- Main Logic Script -->
+    <script src="app.js"></script>
+</body>
+</html>
